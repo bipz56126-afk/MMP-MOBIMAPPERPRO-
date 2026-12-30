@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mobilador Mapper Pro</title>
+    <style>
+        /* ==================== DESIGN TOKENS & THEME ==================== */
+        :root {
+            --bg-base: #0D1110;
+            --bg-deep: #090C0B;
+            --bg-card: #111514;
+            --bg-card-hover: #171D1B;
+            --border-subtle: #1E2825;
+            --border-strong: #2A3834;
+            --emerald-dark: #0B7A5C;
+            --emerald: #10B981;
+            --emerald-glow: rgba(16, 185, 129, 0.25);
+            --emerald-soft: rgba(16, 185, 129, 0.12);
+            --amber: #F59E0B;
+            --amber-soft: rgba(245, 158, 11, 0.12);
+            --amber-border: rgba(245, 158, 11, 0.38);
+            --danger: #EF4444;
+            --danger-soft: rgba(239, 68, 68, 0.12);
+            --text-main: #F1F5F9;
+            --text-muted: #94A3B8;
+            --text-dim: #64748B;
+            --radius-sm: 10px;
+            --radius-md: 14px;
+            --radius-lg: 20px;
+            --radius-pill: 9999px;
+            --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+            --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        /* ==================== RESET & BASE ==================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.45;
+        }
+
+        button, input, select, textarea {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            background: transparent;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-deep);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-strong);
+            border-radius: 99px;
+        }
+
+        /* ==================== LAYOUT ==================== */
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding-bottom: 76px;
+        }
+
+        /* 1. Top Header Bar */
+        .top-header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: rgba(13, 17, 16, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+        }
+
+        .brand-title-wrap {
+            min-width: 0;
+        }
+
+        .brand-title {
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #FFFFFF;
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .header-dot-group {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        @media (min-width: 640px) {
+            .header-dot-group {
+                display: flex;
+            }
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #475569;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .status-dot.active {
+            background: var(--emerald);
+            box-shadow: 0 0 8px var(--emerald);
+        }
+
+        .status-dot.warn {
+            background: var(--amber);
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+        }
+
+        .region-badge {
+            padding: 5px 14px;
+            border-radius: var(--radius-pill);
+            background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+            color: #062118;
+            font-weight: 800;
+            font-size: 12px;
+            letter-spacing: 0.04em;
+            box-shadow: 0 0 12px var(--emerald-glow);
+        }
+
+        /* Main Container */
+        .main-content {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 16px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* 2. Sub-header Action Bar */
+        .sub-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: var(--radius-pill);
+            background: var(--emerald-dark);
+            border: 1px solid var(--emerald);
+            color: #FFFFFF;
+            font-size: 13px;
+            font-weight: 700;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: var(--emerald);
+            color: #052218;
+            box-shadow: 0 0 16px var(--emerald-glow);
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 600;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--emerald);
+        }
+
+        .btn-danger {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            background: var(--danger-soft);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #FCA5A5;
+            font-size: 12px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.25);
+        }
+
+        .status-pills-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .conn-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 12px;
+            border-radius: var(--radius-pill);
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .conn-pill:hover {
+            border-color: var(--border-strong);
+            color: var(--text-main);
+        }
+
+        .conn-pill.connected {
+            background: var(--emerald-soft);
+            border-color: rgba(16, 185, 129, 0.45);
+            color: var(--emerald);
+        }
+
+        .conn-pill.warn {
+            background: var(--amber-soft);
+            border-color: var(--amber-border);
+            color: var(--amber);
+        }
+
+        /* Permissions Quick Banner */
+        .perm-banner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: var(--radius-md);
+            background: var(--amber-soft);
+            border: 1px solid var(--amber-border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .perm-banner.complete {
+            background: var(--emerald-soft);
+            border-color: rgba(16, 185, 129, 0.42);
+        }
+
+        .perm-banner-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .perm-icon-box {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(245, 158, 11, 0.18);
+            color: var(--amber);
+            flex-shrink: 0;
+        }
+
+        .perm-banner.complete .perm-icon-box {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--emerald);
+        }
+
+        .perm-banner-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+
+        .perm-banner-desc {
+            font-size: 11px;
+            color: #E2E8F0;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+
+        .perm-banner-btn {
+            padding: 8px 14px;
+            border-radius: var(--radius-sm);
+            background: var(--amber);
+            color: #0B0F0E;
+            font-size: 12px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .perm-banner.complete .perm-banner-btn {
+            background: var(--emerald);
+            color: #052218;
+        }
+
+        /* Section Title */
+        .section-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* 3. Game Cards Grid */
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 14px;
+        }
+
+        .game-card {
+            position: relative;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 18px 14px 0 14px;
+            box-shadow: var(--shadow-card);
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .game-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(16, 185, 129, 0.5);
+        }
+
+        .btn-delete-card {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #FCA5A5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: background 0.2s;
+        }
+
+        .btn-delete-card:hover {
+            background: rgba(239, 68, 68, 0.32);
+            color: #FFFFFF;
+        }
+
+        .game-icon-box {
+            width: 72px;
+            height: 72px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin-top: 8px;
+            margin-bottom: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .game-card-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #FFFFFF;
+            text-align: center;
+            width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .game-card-meta {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: var(--font-mono);
+            margin-top: 3px;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+
+        .game-card-actions {
+            width: calc(100% + 28px);
+            display: flex;
+            flex-direction: column;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .card-action-edit {
+            padding: 9px;
+            background: #141B19;
+            color: var(--emerald);
+            font-size: 12px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border-subtle);
+            transition: background 0.15s;
+        }
+
+        .card-action-edit:hover {
+            background: var(--emerald-soft);
+        }
+
+        .card-action-play {
+            padding: 11px;
+            background: #232C29;
+            color: #FFFFFF;
+            font-size: 13px;
+            font-weight: 800;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .card-action-play:hover {
+            background: var(--emerald);
+            color: #052218;
+        }
+
+        /* Empty State */
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px 20px;
+            background: var(--bg-card);
+            border: 1px dashed var(--border-strong);
+            border-radius: var(--radius-lg);
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        /* ==================== PANEL / CARDS (TAB 2 & 3) ==================== */
+        .panel-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .panel-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .panel-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge {
+            font-size: 11px;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            background: var(--amber-soft);
+            border: 1px solid var(--amber-border);
+            color: var(--amber);
+        }
+
+        .badge.ok {
+            background: var(--emerald-soft);
+            border-color: rgba(16, 185, 129, 0.45);
+            color: var(--emerald);
+        }
+
+        /* Form Inputs */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        @media (min-width: 600px) {
+            .form-grid.cols-2 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .field-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .text-input, .select-input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-deep);
+            border: 1px solid var(--border-strong);
+            color: #FFFFFF;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .text-input:focus, .select-input:focus {
+            border-color: var(--emerald);
+        }
+
+        .range-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .range-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--emerald);
+            cursor: pointer;
+        }
+
+        /* Terminal Log */
+        .terminal-box {
+            background: #060908;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            line-height: 1.6;
+            color: #6EE7B7;
+            height: 190px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .term-warn { color: #FCD34D; }
+        .term-err { color: #FCA5A5; }
+        .term-dim { color: #64748B; }
+
+        /* Persistent Notification Preview */
+        .notif-preview {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: var(--radius-md);
+            background: #080C0B;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.12);
+        }
+
+        .notif-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--emerald-soft);
+            color: var(--emerald);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        /* Permission Item Row */
+        .perm-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: var(--radius-md);
+            background: var(--bg-deep);
+            border: 1px solid var(--border-subtle);
+            transition: border-color 0.2s;
+        }
+
+        .perm-row:hover {
+            border-color: var(--border-strong);
+        }
+
+        .perm-row-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .perm-row-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+
+        .perm-row-code {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--emerald);
+            margin-left: 6px;
+        }
+
+        .perm-row-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Custom Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #2A3834;
+            border-radius: 99px;
+            transition: 0.2s;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #E2E8F0;
+            border-radius: 50%;
+            transition: 0.2s;
+        }
+
+        .switch input:checked + .slider {
+            background-color: var(--emerald);
+        }
+
+        .switch input:checked + .slider:before {
+            transform: translateX(20px);
+            background-color: #052218;
+        }
+
+        /* Manifest Code Block */
+        .code-block {
+            background: #060908;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: #6EE7B7;
+            overflow-x: auto;
+            line-height: 1.55;
+        }
+
+        /* ==================== BOTTOM NAVIGATION BAR ==================== */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 40;
+            background: #0F1413;
+            border-top: 1px solid var(--border-subtle);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            height: 62px;
+        }
+
+        .nav-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            border-top: 2px solid transparent;
+        }
+
+        .nav-tab.active {
+            background: var(--emerald-dark);
+            color: #FFFFFF;
+            border-top-color: var(--emerald);
+        }
+
+        .nav-tab span.icon {
+            font-size: 16px;
+            line-height: 1;
+        }
+
+        /* ==================== MODALS ==================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: #141A18;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 560px;
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        }
+
+        .modal-box.small {
+            max-width: 360px;
+            text-align: center;
+            padding: 24px 20px;
+        }
+
+        .modal-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .modal-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #FFFFFF;
+        }
+
+        .modal-body {
+            padding: 16px 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .modal-footer {
+            padding: 12px 18px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            background: #0F1413;
+        }
+
+        .modal-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: var(--bg-deep);
+            padding: 4px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .modal-tab-btn {
+            padding: 8px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+
+        .modal-tab-btn.active {
+            background: var(--emerald-dark);
+            color: #FFFFFF;
+        }
+
+        .info-banner {
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.28);
+            font-size: 11px;
+            color: #A7F3D0;
+        }
+
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .chip {
+            padding: 5px 11px;
+            border-radius: var(--radius-pill);
+            background: var(--bg-deep);
+            border: 1px solid var(--border-strong);
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .chip.active {
+            background: var(--emerald-soft);
+            border-color: var(--emerald);
+            color: var(--emerald);
+        }
+
+        .app-picker-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 260px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .app-picker-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-deep);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .app-picker-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .app-picker-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .app-picker-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #FFFFFF;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .app-picker-pkg {
+            font-size: 10px;
+            font-family: var(--font-mono);
+            color: var(--text-dim);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ==================== FULLSCREEN KEYMAPPER CANVAS ==================== */
+        .mapper-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: #070A09;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mapper-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 14px;
+            background: #0F1413;
+            border-bottom: 1px solid var(--border-strong);
+        }
+
+        .mapper-toolbar-left, .mapper-toolbar-right {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mapper-game-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #FFFFFF;
+            margin-right: 6px;
+        }
+
+        .mapper-stage-wrap {
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+            background-color: #080C0B;
+            background-image:
+                linear-gradient(rgba(16, 185, 129, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(16, 185, 129, 0.08) 1px, transparent 1px);
+            background-size: 32px 32px;
+            touch-action: none;
+        }
+
+        .key-node {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: rgba(17, 24, 22, 0.88);
+            border: 2px solid var(--emerald);
+            color: #FFFFFF;
+            font-family: var(--font-mono);
+            font-weight: 800;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            cursor: grab;
+            box-shadow: 0 0 14px rgba(16, 185, 129, 0.25);
+            transition: box-shadow 0.12s, background 0.12s, border-color 0.12s;
+            touch-action: none;
+        }
+
+        .key-node:active {
+            cursor: grabbing;
+        }
+
+        .key-node.selected {
+            border-color: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.65), 0 0 22px var(--emerald-glow);
+            z-index: 15;
+        }
+
+        .key-node.active-press {
+            background: var(--emerald);
+            color: #052218;
+            border-color: #FFFFFF;
+            box-shadow: 0 0 26px var(--emerald);
+            transform: translate(-50%, -50%) scale(1.12);
+        }
+
+        .key-node-sub {
+            font-size: 9px;
+            font-weight: 600;
+            color: var(--emerald);
+            font-family: var(--font-sans);
+            margin-top: 1px;
+        }
+
+        .key-node.active-press .key-node-sub {
+            color: #052218;
+        }
+
+        /* Floating Inspector Panel */
+        .inspector-panel {
+            position: absolute;
+            bottom: 14px;
+            left: 14px;
+            right: 14px;
+            max-width: 480px;
+            margin: 0 auto;
+            background: rgba(15, 20, 19, 0.94);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            z-index: 25;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .inspector-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .inspector-sliders {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        /* ==================== TOAST ==================== */
+        .toast-container {
+            position: fixed;
+            top: 68px;
+            right: 16px;
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .toast-msg {
+            background: #141C1A;
+            border: 1px solid var(--emerald);
+            color: #FFFFFF;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: slideIn 0.2s ease-out;
+        }
+
+        .toast-msg.error {
+            border-color: var(--danger);
+            color: #FECACA;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Utility spin */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spin {
+            display: inline-block;
+            animation: spin 0.7s linear infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- 1. TOP HEADER BAR -->
+        <header class="top-header">
+            <div class="brand-group">
+                <!-- Hexagonal Logo -->
+                <svg class="brand-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <polygon points="32,3 58,18 58,46 32,61 6,46 6,18" fill="#0B7A5C" fill-opacity="0.22" stroke="#10B981" stroke-width="3"/>
+                    <polygon points="32,12 50,22 50,42 32,52 14,42 14,22" fill="#0D1110" stroke="#10B981" stroke-opacity="0.6" stroke-width="2"/>
+                    <path d="M24 32H40M32 24V40" stroke="#10B981" stroke-width="3.5" stroke-linecap="round"/>
+                </svg>
+                <div class="brand-title-wrap">
+                    <div class="brand-title">Mobilador Mapper Pro</div>
+                    <div class="brand-sub">Keymapping &amp; Shizuku Control Center</div>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="header-dot-group" title="Status Perangkat">
+                    <span id="hdrDotMouse" class="status-dot"></span><span>Mouse</span>
+                    <span id="hdrDotKb" class="status-dot" style="margin-left:4px;"></span><span>KB</span>
+                    <span id="hdrDotShizuku" class="status-dot warn" style="margin-left:4px;"></span><span>Shizuku</span>
+                </div>
+                <div class="region-badge">ID</div>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <!-- ==================== TAB 1: MULAI GAME ==================== -->
+            <section id="tabMulaiGame" style="display:flex; flex-direction:column; gap:16px;">
+                <!-- 2. Sub-header Action Bar -->
+                <div class="sub-header">
+                    <button type="button" id="btnOpenAddGame" class="btn-primary">
+                        <span>+</span> Tambah Game
+                    </button>
+                    <div class="status-pills-wrap">
+                        <button type="button" id="pillMouse" class="conn-pill">
+                            <span id="dotMouse" class="status-dot"></span>
+                            <span id="txtMouse">Mouse: Terputus</span>
+                        </button>
+                        <button type="button" id="pillKb" class="conn-pill">
+                            <span id="dotKb" class="status-dot"></span>
+                            <span id="txtKb">Keyboard: Terputus</span>
+                        </button>
+                        <button type="button" id="pillShizuku" class="conn-pill warn">
+                            <span id="dotShizuku" class="status-dot warn"></span>
+                            <span id="txtShizuku">Shizuku: Offline</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Android Permissions Banner -->
+                <div id="permBanner" class="perm-banner" role="button" tabindex="0">
+                    <div class="perm-banner-left">
+                        <div id="permBannerIcon" class="perm-icon-box">⚠️</div>
+                        <div>
+                            <div id="permBannerTitle" class="perm-banner-title">Izin Sistem Android Belum Lengkap (1/4)</div>
+                            <div id="permBannerDesc" class="perm-banner-desc">Aktifkan Notifikasi &amp; Tampil di Atas Aplikasi Lain agar overlay mapping berfungsi penuh.</div>
+                        </div>
+                    </div>
+                    <span id="permBannerBtn" class="perm-banner-btn">Atur Izin</span>
+                </div>
+
+                <div class="section-title">
+                    <span>Daftar Game Terpasang</span>
+                    <span id="gamesCountLabel" style="font-family:var(--font-mono); font-size:11px;">1 Game</span>
+                </div>
+
+                <!-- Vertical Game Cards Grid -->
+                <div id="gamesGrid" class="games-grid"></div>
+            </section>
+
+            <!-- ==================== TAB 2: AKUN SAYA (SHIZUKU PAIRING) ==================== -->
+            <section id="tabAkunSaya" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <div class="panel-title">⚡ Pairing Shizuku &amp; Wireless Debugging</div>
+                        <span id="shizukuStatusBadge" class="badge">OFFLINE</span>
+                    </div>
+                    <p style="font-size:12px; color:var(--text-muted);">
+                        Masukkan <b>6 digit kode pairing</b> dan <b>port</b> dari menu <i>Opsi Developer → Proses Debug Nirkabel → Sandingkan perangkat dengan kode penyandingan</i> di HP Android Anda.
+                    </p>
+                    <div class="form-grid cols-2">
+                        <div>
+                            <label class="field-label" for="inputPairCode">Kode Pairing (6 Digit)</label>
+                            <input id="inputPairCode" class="text-input" type="text" maxlength="6" placeholder="Contoh: 482910" inputmode="numeric">
+                        </div>
+                        <div>
+                            <label class="field-label" for="inputPairPort">Port Wireless Debugging</label>
+                            <input id="inputPairPort" class="text-input" type="text" maxlength="5" placeholder="Contoh: 37412" inputmode="numeric">
+                        </div>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                        <button type="button" id="btnPairShizuku" class="btn-primary">Connect / Pair Shizuku</button>
+                        <button type="button" id="btnTestBinder" class="btn-secondary">Cek Status Binder</button>
+                        <button type="button" id="btnDisconnectShizuku" class="btn-danger">Putuskan</button>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <div class="panel-title">🖥️ Terminal Output ADB / Shizuku</div>
+                        <button type="button" id="btnClearLog" class="btn-secondary" style="padding:5px 10px; font-size:11px;">Bersihkan Log</button>
+                    </div>
+                    <div id="terminalLog" class="terminal-box"></div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 3: PENGATURAN ==================== -->
+            <section id="tabPengaturan" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+                <!-- Izin Sistem Android Card -->
+                <div class="panel-card" id="cardIzinSistem">
+                    <div class="panel-header">
+                        <div class="panel-title">🛡️ Izin Sistem Android</div>
+                        <span id="permSummaryBadge" class="badge">1/4 Diizinkan</span>
+                    </div>
+
+                    <!-- Persistent Notification Preview -->
+                    <div id="notifPreviewCard" class="notif-preview hidden">
+                        <div class="notif-icon">🔔</div>
+                        <div style="min-width:0; flex:1;">
+                            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:#fff;">
+                                <span>Mobilador Mapper Pro</span>
+                                <span style="font-size:10px; color:var(--emerald); font-family:var(--font-mono);">Aktif</span>
+                            </div>
+                            <div id="notifPreviewText" style="font-size:11px; color:var(--text-muted);">
+                                Notifikasi persisten siap menampilkan status Shizuku &amp; kontrol overlay.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Toggle 1: POST_NOTIFICATIONS -->
+                    <div class="perm-row">
+                        <div class="perm-row-info">
+                            <div class="perm-row-title">Izin Notifikasi <span class="perm-row-code">POST_NOTIFICATIONS</span></div>
+                            <div class="perm-row-desc">Menampilkan notifikasi persisten status Shizuku dan pintasan overlay saat bermain.</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="togglePermNotif">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- Toggle 2: SYSTEM_ALERT_WINDOW -->
+                    <div class="perm-row">
+                        <div class="perm-row-info">
+                            <div class="perm-row-title">Tampil di Atas Aplikasi Lain <span class="perm-row-code">SYSTEM_ALERT_WINDOW</span></div>
+                            <div class="perm-row-desc">Wajib agar tombol floating keymapping dapat tampil melayang di atas layar game.</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="togglePermOverlay">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- Toggle 3: QUERY_ALL_PACKAGES -->
+                    <div class="perm-row">
+                        <div class="perm-row-info">
+                            <div class="perm-row-title">Baca Daftar Aplikasi Terinstal <span class="perm-row-code">QUERY_ALL_PACKAGES</span></div>
+                            <div class="perm-row-desc">Digunakan oleh fitur "+ Tambah Game" untuk memindai game di perangkat.</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="togglePermPackages">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- Toggle 4: Shizuku Binder -->
+                    <div class="perm-row">
+                        <div class="perm-row-info">
+                            <div class="perm-row-title">Layanan Shizuku / Wireless Debugging</div>
+                            <div class="perm-row-desc">Binder injeksi input keyboard &amp; mouse. Bisa dihubungkan lewat tab Akun Saya.</div>
+                        </div>
+                        <button type="button" id="btnJumpShizuku" class="btn-secondary" style="font-size:11px; padding:6px 10px;">Hubungkan</button>
+                    </div>
+
+                    <!-- Collapsible AndroidManifest.xml -->
+                    <div>
+                        <button type="button" id="btnToggleManifest" class="btn-secondary" style="width:100%; justify-content:space-between;">
+                            <span>📄 Lihat Kode AndroidManifest.xml (Build APK)</span>
+                            <span id="manifestArrow">▼</span>
+                        </button>
+                        <div id="manifestBox" class="hidden" style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+                            <pre id="manifestCode" class="code-block">&lt;!-- Izin Notifikasi (Android 13+) --&gt;
+&lt;uses-permission android:name="android.permission.POST_NOTIFICATIONS" /&gt;
+
+&lt;!-- Izin Tampil di Atas Aplikasi Lain (Overlay Keymapper) --&gt;
+&lt;uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" /&gt;
+
+&lt;!-- Izin Membaca Daftar Game Terinstal di HP --&gt;
+&lt;uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+    tools:ignore="QueryAllPackagesPermission" /&gt;
+
+&lt;!-- Izin Layanan Latar Belakang &amp; Shizuku API --&gt;
+&lt;uses-permission android:name="android.permission.FOREGROUND_SERVICE" /&gt;
+&lt;uses-permission android:name="moe.shizuku.manager.permission.API_V23" /&gt;</pre>
+                            <div style="display:flex; justify-content:flex-end;">
+                                <button type="button" id="btnCopyManifest" class="btn-secondary">📋 Salin Kode</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Global Mapper Settings -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <div class="panel-title">⚙️ Pengaturan Global Keymapper</div>
+                    </div>
+                    <div class="range-row">
+                        <div class="range-top">
+                            <span>Sensitivitas Mouse Global</span>
+                            <span id="lblGlobalSens" style="color:var(--emerald); font-family:var(--font-mono);">1.5x</span>
+                        </div>
+                        <input id="inputGlobalSens" type="range" min="0.5" max="4.0" step="0.1" value="1.5">
+                    </div>
+
+                    <div>
+                        <label class="field-label" for="selectPollingRate">Polling Rate Input</label>
+                        <select id="selectPollingRate" class="select-input">
+                            <option value="125">125 Hz (Hemat Baterai)</option>
+                            <option value="250">250 Hz (Seimbang)</option>
+                            <option value="500" selected>500 Hz (Kompetitif)</option>
+                            <option value="1000">1000 Hz (Ultra Low Latency)</option>
+                        </select>
+                    </div>
+
+                    <div class="range-row">
+                        <div class="range-top">
+                            <span>Transparansi Overlay Global</span>
+                            <span id="lblGlobalOpacity" style="color:var(--emerald); font-family:var(--font-mono);">85%</span>
+                        </div>
+                        <input id="inputGlobalOpacity" type="range" min="20" max="100" step="5" value="85">
+                    </div>
+
+                    <div style="padding-top:8px; border-top:1px solid var(--border-subtle); display:flex; justify-content:flex-end;">
+                        <button type="button" id="btnResetAllData" class="btn-danger">🗑️ Reset Semua Data</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 8. BOTTOM NAVIGATION BAR -->
+        <nav class="bottom-nav" aria-label="Navigasi Utama">
+            <button type="button" class="nav-tab active" data-tab="tabMulaiGame">
+                <span class="icon">🎮</span>
+                <span>Mulai Game</span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="tabAkunSaya">
+                <span class="icon">👤</span>
+                <span>Akun Saya</span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="tabPengaturan">
+                <span class="icon">⚙️</span>
+                <span>Pengaturan</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ==================== MODAL: TAMBAH GAME (INSTALLED APPS PICKER) ==================== -->
+    <div id="addGameModal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title">+ Tambah Game</div>
+                <button type="button" id="btnCloseAddGame" class="btn-secondary" style="padding:4px 10px;">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="info-banner">
+                    Simulasi <code>PackageManager.getInstalledApplications()</code> — pilih game yang terinstal di HP atau tambahkan secara manual.
+                </div>
+
+                <div class="modal-tabs">
+                    <button type="button" class="modal-tab-btn active" data-mtab="installed">Aplikasi di HP</button>
+                    <button type="button" class="modal-tab-btn" data-mtab="manual">Tambah Manual</button>
+                </div>
+
+                <!-- Tab Installed Apps -->
+                <div id="mtabInstalled" style="display:flex; flex-direction:column; gap:10px;">
+                    <div style="display:flex; gap:8px;">
+                        <input id="inputSearchApps" class="text-input" type="text" placeholder="Cari nama game atau package...">
+                        <button type="button" id="btnScanApps" class="btn-secondary" style="white-space:nowrap;">
+                            <span id="scanIcon">🔄</span> Segarkan
+                        </button>
+                    </div>
+                    <div id="chipCategories" class="chip-row"></div>
+                    <div id="appPickerList" class="app-picker-list"></div>
+                </div>
+
+                <!-- Tab Manual Add -->
+                <div id="mtabManual" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+                    <div>
+                        <label class="field-label" for="manualGameName">Nama Game</label>
+                        <input id="manualGameName" class="text-input" type="text" placeholder="Contoh: Arena Breakout">
+                    </div>
+                    <div>
+                        <label class="field-label" for="manualPkgName">Package Name</label>
+                        <input id="manualPkgName" class="text-input" type="text" placeholder="Contoh: com.proximabeta.mf.uamo">
+                    </div>
+                    <div class="form-grid cols-2">
+                        <div>
+                            <label class="field-label" for="manualEmoji">Ikon Emoji</label>
+                            <input id="manualEmoji" class="text-input" type="text" maxlength="4" value="🎮">
+                        </div>
+                        <div>
+                            <label class="field-label" for="manualColor">Warna Latar Ikon</label>
+                            <select id="manualColor" class="select-input">
+                                <option value="#0B7A5C">Emerald Teal</option>
+                                <option value="#1D4ED8">Royal Blue</option>
+                                <option value="#B91C1C">Crimson Red</option>
+                                <option value="#7E22CE">Neon Purple</option>
+                                <option value="#B45309">Amber Orange</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="button" id="btnSaveManualGame" class="btn-primary" style="margin-top:4px;">Simpan Game Manual</button>
+                </div>
+            </div>
+            <div id="addGameFooter" class="modal-footer">
+                <button type="button" id="btnCancelAddGame" class="btn-secondary">Batal</button>
+                <button type="button" id="btnAddSelectedApps" class="btn-primary">Tambah Terpilih (0)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ANDROID PERMISSION PROMPT ==================== -->
+    <div id="permPromptModal" class="modal-backdrop hidden">
+        <div class="modal-box small">
+            <div style="font-size:38px; margin-bottom:10px;">🛡️</div>
+            <h3 style="font-size:15px; font-weight:800; color:#fff; margin-bottom:8px;">
+                Izin Tampil di Atas Aplikasi Lain Diperlukan
+            </h3>
+            <p style="font-size:12px; color:var(--text-muted); margin-bottom:20px;">
+                Mobilador Mapper membutuhkan izin <code style="color:var(--emerald);">SYSTEM_ALERT_WINDOW</code> agar tombol keymapping dapat ditampilkan melayang di atas layar game.
+            </p>
+            <div style="display:flex; gap:8px;">
+                <button type="button" id="btnPermPromptCancel" class="btn-secondary" style="flex:1;">Batal</button>
+                <button type="button" id="btnPermPromptGrant" class="btn-primary" style="flex:1;">Izinkan Sekarang</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== FULLSCREEN KEYMAPPING CANVAS ==================== -->
+    <div id="mapperOverlay" class="mapper-overlay hidden">
+        <div class="mapper-toolbar">
+            <div class="mapper-toolbar-left">
+                <span id="mapperGameTitle" class="mapper-game-title">Free Fire</span>
+                <button type="button" id="btnAddNode" class="btn-secondary">+ Tambah Tombol</button>
+                <button type="button" id="btnToggleTestMode" class="btn-secondary">Test Mode: OFF</button>
+            </div>
+            <div class="mapper-toolbar-right">
+                <button type="button" id="btnExportJson" class="btn-secondary">Export JSON</button>
+                <button type="button" id="btnImportJson" class="btn-secondary">Import JSON</button>
+                <input type="file" id="inputImportFile" accept=".json" class="hidden">
+                <button type="button" id="btnSaveMapper" class="btn-primary" style="padding:7px 14px; font-size:12px;">Simpan Profil</button>
+                <button type="button" id="btnCloseMapper" class="btn-danger">Tutup</button>
+            </div>
+        </div>
+
+        <div id="mapperStage" class="mapper-stage-wrap">
+            <!-- Key nodes rendered here -->
+
+            <!-- Floating Inspector Panel -->
+            <div id="inspectorPanel" class="inspector-panel hidden">
+                <div class="inspector-row">
+                    <div style="font-size:12px; font-weight:700; color:var(--emerald);">
+                        Inspector: <span id="inspNodeLabel" style="color:#fff;">-</span>
+                    </div>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <button type="button" id="btnBindKey" class="btn-secondary" style="padding:5px 10px; font-size:11px;">
+                            Bind: <span id="inspBindKeyText">-</span>
+                        </button>
+                        <button type="button" id="btnDeleteNode" class="btn-danger" style="padding:5px 10px; font-size:11px;">Hapus</button>
+                    </div>
+                </div>
+                <div class="inspector-sliders">
+                    <div class="range-row">
+                        <div class="range-top">
+                            <span style="font-size:11px;">Ukuran</span>
+                            <span id="inspSizeVal" style="font-size:11px; color:var(--emerald); font-family:var(--font-mono);">54px</span>
+                        </div>
+                        <input id="inspSizeSlider" type="range" min="36" max="110" step="2" value="54">
+                    </div>
+                    <div class="range-row">
+                        <div class="range-top">
+                            <span style="font-size:11px;">Transparansi</span>
+                            <span id="inspOpacityVal" style="font-size:11px; color:var(--emerald); font-family:var(--font-mono);">85%</span>
+                        </div>
+                        <input id="inspOpacitySlider" type="range" min="25" max="100" step="5" value="85">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            const STORAGE_KEY = "mobilador_mapper_pro_v2";
+
+            // Catalog simulasi aplikasi terinstal di HP
+            const INSTALLED_APPS_CATALOG = [
+                { id: "ff", name: "Free Fire", pkg: "com.dts.freefireth", cat: "Battle Royale", emoji: "🔥", color: "#B45309" },
+                { id: "pubgm", name: "PUBG Mobile", pkg: "com.tencent.ig", cat: "Battle Royale", emoji: "🪖", color: "#334155" },
+                { id: "codm", name: "Call of Duty: Mobile", pkg: "com.garena.game.codm", cat: "FPS", emoji: "🎯", color: "#1E293B" },
+                { id: "mlbb", name: "Mobile Legends", pkg: "com.mobile.legends", cat: "MOBA", emoji: "⚔️", color: "#1D4ED8" },
+                { id: "genshin", name: "Genshin Impact", pkg: "com.miHoYo.GenshinImpact", cat: "RPG", emoji: "✨", color: "#0B7A5C" },
+                { id: "bloodstrike", name: "Blood Strike", pkg: "com.netease.newspike", cat: "FPS", emoji: "💥", color: "#991B1B" },
+                { id: "wildrift", name: "LoL: Wild Rift", pkg: "com.riotgames.league.wildrift", cat: "MOBA", emoji: "🛡️", color: "#0369A1" },
+                { id: "hsr", name: "Honkai: Star Rail", pkg: "com.HoYoverse.hkrpgoversea", cat: "RPG", emoji: "🚀", color: "#4338CA" }
+            ];
+
+            function createDefaultNodes() {
+                return [
+                    { id: "n1", key: "WASD", label: "Joystick", x: 18, y: 66, size: 92, opacity: 85 },
+                    { id: "n2", key: "LMB", label: "Fire", x: 82, y: 62, size: 64, opacity: 90 },
+                    { id: "n3", key: "RMB", label: "Aim", x: 86, y: 40, size: 54, opacity: 85 },
+                    { id: "n4", key: "SPACE", label: "Jump", x: 74, y: 76, size: 52, opacity: 85 },
+                    { id: "n5", key: "C", label: "Crouch", x: 64, y: 78, size: 48, opacity: 80 },
+                    { id: "n6", key: "R", label: "Reload", x: 72, y: 48, size: 48, opacity: 80 }
+                ];
+            }
+
+            const DEFAULT_STORE = {
+                games: [
+                    {
+                        id: "ff",
+                        name: "Free Fire",
+                        pkg: "com.dts.freefireth",
+                        emoji: "🔥",
+                        color: "#B45309",
+                        nodes: createDefaultNodes()
+                    }
+                ],
+                settings: {
+                    sensitivity: 1.5,
+                    pollingRate: "500",
+                    overlayOpacity: 85
+                },
+                permissions: {
+                    notifications: false,
+                    overlay: false,
+                    packages: true
+                }
+            };
+
+            function loadStore() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && Array.isArray(parsed.games)) {
+                            return {
+                                games: parsed.games,
+                                settings: Object.assign({}, DEFAULT_STORE.settings, parsed.settings || {}),
+                                permissions: Object.assign({}, DEFAULT_STORE.permissions, parsed.permissions || {})
+                            };
+                        }
+                    }
+                } catch (err) {
+                    console.warn("Gagal membaca localStorage:", err);
+                }
+                return JSON.parse(JSON.stringify(DEFAULT_STORE));
+            }
+
+            function saveStore() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+                } catch (err) {
+                    console.warn("Gagal menyimpan localStorage:", err);
+                }
+            }
+
+            let store = loadStore();
+
+            const state = {
+                mouseConnected: false,
+                keyboardConnected: false,
+                shizukuActive: false,
+                activeGameId: null,
+                selectedNodeId: null,
+                testMode: false,
+                isBindingKey: false,
+                pendingAction: null,
+                appCategory: "Semua",
+                selectedAppIds: new Set()
+            };
+
+            // Helper DOM
+            function $(id) {
+                return document.getElementById(id);
+            }
+
+            function showToast(message, isError) {
+                const container = $("toastContainer");
+                const el = document.createElement("div");
+                el.className = "toast-msg" + (isError ? " error" : "");
+                el.textContent = (isError ? "⚠️ " : "✅ ") + message;
+                container.appendChild(el);
+                setTimeout(function () {
+                    el.remove();
+                }, 2800);
+            }
+
+            function appendLog(text, type) {
+                const box = $("terminalLog");
+                const line = document.createElement("div");
+                if (type === "warn") line.className = "term-warn";
+                else if (type === "err") line.className = "term-err";
+                else if (type === "dim") line.className = "term-dim";
+                const time = new Date().toLocaleTimeString("id-ID", { hour12: false });
+                line.textContent = "[" + time + "] " + text;
+                box.appendChild(line);
+                box.scrollTop = box.scrollHeight;
+            }
+
+            // ==================== NAVIGATION ====================
+            function switchTab(tabId) {
+                ["tabMulaiGame", "tabAkunSaya", "tabPengaturan"].forEach(function (id) {
+                    const sec = $(id);
+                    if (sec) sec.classList.toggle("hidden", id !== tabId);
+                });
+                document.querySelectorAll(".nav-tab").forEach(function (btn) {
+                    btn.classList.toggle("active", btn.dataset.tab === tabId);
+                });
+            }
+
+            document.querySelectorAll(".nav-tab").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    switchTab(btn.dataset.tab);
+                });
+            });
+
+            // ==================== STATUS PILLS ====================
+            function renderStatusUI() {
+                // Mouse
+                $("pillMouse").classList.toggle("connected", state.mouseConnected);
+                $("dotMouse").classList.toggle("active", state.mouseConnected);
+                $("hdrDotMouse").classList.toggle("active", state.mouseConnected);
+                $("txtMouse").textContent = state.mouseConnected ? "Mouse: Terhubung" : "Mouse: Terputus";
+
+                // Keyboard
+                $("pillKb").classList.toggle("connected", state.keyboardConnected);
+                $("dotKb").classList.toggle("active", state.keyboardConnected);
+                $("hdrDotKb").classList.toggle("active", state.keyboardConnected);
+                $("txtKb").textContent = state.keyboardConnected ? "Keyboard: Terhubung" : "Keyboard: Terputus";
+
+                // Shizuku
+                $("pillShizuku").classList.toggle("connected", state.shizukuActive);
+                $("pillShizuku").classList.toggle("warn", !state.shizukuActive);
+                $("dotShizuku").className = "status-dot " + (state.shizukuActive ? "active" : "warn");
+                $("hdrDotShizuku").className = "status-dot " + (state.shizukuActive ? "active" : "warn");
+                $("txtShizuku").textContent = state.shizukuActive ? "Shizuku: Active" : "Shizuku: Offline";
+
+                const badge = $("shizukuStatusBadge");
+                badge.textContent = state.shizukuActive ? "ACTIVE" : "OFFLINE";
+                badge.classList.toggle("ok", state.shizukuActive);
+
+                const jumpBtn = $("btnJumpShizuku");
+                jumpBtn.textContent = state.shizukuActive ? "Aktif" : "Hubungkan";
+
+                renderPermissionsUI();
+            }
+
+            $("pillMouse").addEventListener("click", function () {
+                state.mouseConnected = !state.mouseConnected;
+                renderStatusUI();
+                showToast(state.mouseConnected ? "Mouse terhubung (Simulasi HID)" : "Mouse diputuskan");
+            });
+
+            $("pillKb").addEventListener("click", function () {
+                state.keyboardConnected = !state.keyboardConnected;
+                renderStatusUI();
+                showToast(state.keyboardConnected ? "Keyboard terhubung (Simulasi HID)" : "Keyboard diputuskan");
+            });
+
+            $("pillShizuku").addEventListener("click", function () {
+                state.shizukuActive = !state.shizukuActive;
+                renderStatusUI();
+                showToast(state.shizukuActive ? "Shizuku Binder diaktifkan" : "Shizuku dimatikan");
+            });
+
+            // ==================== PERMISSIONS ====================
+            function renderPermissionsUI() {
+                const p = store.permissions;
+                $("togglePermNotif").checked = !!p.notifications;
+                $("togglePermOverlay").checked = !!p.overlay;
+                $("togglePermPackages").checked = !!p.packages;
+
+                $("notifPreviewCard").classList.toggle("hidden", !p.notifications);
+                $("notifPreviewText").textContent = state.shizukuActive
+                    ? "Shizuku ACTIVE • Overlay keymapping siap digunakan."
+                    : "Shizuku offline • Hubungkan pairing di tab Akun Saya.";
+
+                const count = [p.notifications, p.overlay, p.packages, state.shizukuActive].filter(Boolean).length;
+                const badge = $("permSummaryBadge");
+                badge.textContent = count + "/4 Diizinkan";
+                badge.classList.toggle("ok", count === 4);
+
+                const banner = $("permBanner");
+                const isAll = count === 4;
+                banner.classList.toggle("complete", isAll);
+                $("permBannerIcon").textContent = isAll ? "✅" : "⚠️";
+                $("permBannerTitle").textContent = isAll
+                    ? "Semua Izin Sistem Android Aktif (4/4)"
+                    : "Izin Sistem Android Belum Lengkap (" + count + "/4)";
+                $("permBannerDesc").textContent = isAll
+                    ? "Notifikasi, Floating Overlay, Daftar Aplikasi, dan Shizuku siap digunakan."
+                    : "Aktifkan Notifikasi & Tampil di Atas Aplikasi Lain agar overlay mapping berfungsi penuh.";
+                $("permBannerBtn").textContent = isAll ? "Lihat" : "Atur Izin";
+            }
+
+            $("permBanner").addEventListener("click", function () {
+                switchTab("tabPengaturan");
+            });
+
+            $("togglePermNotif").addEventListener("change", function (e) {
+                store.permissions.notifications = e.target.checked;
+                saveStore();
+                renderPermissionsUI();
+                showToast(e.target.checked ? "Izin Notifikasi aktif" : "Izin Notifikasi dimatikan");
+            });
+
+            $("togglePermOverlay").addEventListener("change", function (e) {
+                store.permissions.overlay = e.target.checked;
+                saveStore();
+                renderPermissionsUI();
+                showToast(e.target.checked ? "Izin Tampil di Atas Aplikasi Lain aktif" : "Izin Overlay dimatikan");
+            });
+
+            $("togglePermPackages").addEventListener("change", function (e) {
+                store.permissions.packages = e.target.checked;
+                saveStore();
+                renderPermissionsUI();
+                showToast(e.target.checked ? "Izin Daftar Aplikasi aktif" : "Izin Daftar Aplikasi dimatikan");
+            });
+
+            $("btnJumpShizuku").addEventListener("click", function () {
+                switchTab("tabAkunSaya");
+            });
+
+            $("btnToggleManifest").addEventListener("click", function () {
+                const box = $("manifestBox");
+                const hidden = box.classList.toggle("hidden");
+                $("manifestArrow").textContent = hidden ? "▼" : "▲";
+            });
+
+            $("btnCopyManifest").addEventListener("click", function () {
+                const txt = $("manifestCode").textContent;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(txt).then(function () {
+                        showToast("Kode AndroidManifest.xml disalin!");
+                    }).catch(function () {
+                        fallbackCopy(txt);
+                    });
+                } else {
+                    fallbackCopy(txt);
+                }
+            });
+
+            function fallbackCopy(text) {
+                try {
+                    const ta = document.createElement("textarea");
+                    ta.value = text;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand("copy");
+                    ta.remove();
+                    showToast("Kode disalin ke clipboard!");
+                } catch (err) {
+                    showToast("Gagal menyalin kode", true);
+                }
+            }
+
+            // Permission Prompt Modal
+            function requireOverlayPermission(callback) {
+                if (store.permissions.overlay) {
+                    callback();
+                } else {
+                    state.pendingAction = callback;
+                    $("permPromptModal").classList.remove("hidden");
+                }
+            }
+
+            $("btnPermPromptCancel").addEventListener("click", function () {
+                $("permPromptModal").classList.add("hidden");
+                state.pendingAction = null;
+            });
+
+            $("btnPermPromptGrant").addEventListener("click", function () {
+                store.permissions.overlay = true;
+                saveStore();
+                renderPermissionsUI();
+                $("permPromptModal").classList.add("hidden");
+                showToast("Izin SYSTEM_ALERT_WINDOW diberikan!");
+                const fn = state.pendingAction;
+                state.pendingAction = null;
+                if (typeof fn === "function") fn();
+            });
+
+            // ==================== GAME CARDS ====================
+            function renderGames() {
+                const grid = $("gamesGrid");
+                grid.innerHTML = "";
+                $("gamesCountLabel").textContent = store.games.length + " Game";
+
+                if (store.games.length === 0) {
+                    const empty = document.createElement("div");
+                    empty.className = "empty-state";
+                    empty.textContent = "Belum ada game. Tekan tombol \"+ Tambah Game\" untuk menambahkan game dari HP.";
+                    grid.appendChild(empty);
+                    return;
+                }
+
+                store.games.forEach(function (game) {
+                    const card = document.createElement("div");
+                    card.className = "game-card";
+                    card.innerHTML =
+                        '<button type="button" class="btn-delete-card" data-action="delete" data-id="' + game.id + '" title="Hapus game">✕</button>' +
+                        '<div class="game-icon-box" style="background:' + (game.color || "#0B7A5C") + ';">' + (game.emoji || "🎮") + '</div>' +
+                        '<div class="game-card-name"></div>' +
+                        '<div class="game-card-meta"></div>' +
+                        '<div class="game-card-actions">' +
+                            '<button type="button" class="card-action-edit" data-action="edit" data-id="' + game.id + '">Edit Mapping</button>' +
+                            '<button type="button" class="card-action-play" data-action="play" data-id="' + game.id + '">Mulai Game</button>' +
+                        '</div>';
+                    card.querySelector(".game-card-name").textContent = game.name;
+                    card.querySelector(".game-card-meta").textContent = (game.nodes ? game.nodes.length : 0) + " tombol";
+                    grid.appendChild(card);
+                });
+            }
+
+            $("gamesGrid").addEventListener("click", function (e) {
+                const btn = e.target.closest("button[data-action]");
+                if (!btn) return;
+                const id = btn.dataset.id;
+                const action = btn.dataset.action;
+
+                if (action === "delete") {
+                    store.games = store.games.filter(function (g) { return g.id !== id; });
+                    saveStore();
+                    renderGames();
+                    showToast("Game dihapus dari daftar");
+                } else if (action === "edit" || action === "play") {
+                    requireOverlayPermission(function () {
+                        openMapper(id);
+                    });
+                }
+            });
+
+            // ==================== MODAL TAMBAH GAME ====================
+            function openAddGameModal() {
+                state.selectedAppIds.clear();
+                renderCategoryChips();
+                renderAppPicker();
+                $("addGameModal").classList.remove("hidden");
+            }
+
+            function closeAddGameModal() {
+                $("addGameModal").classList.add("hidden");
+            }
+
+            $("btnOpenAddGame").addEventListener("click", openAddGameModal);
+            $("btnCloseAddGame").addEventListener("click", closeAddGameModal);
+            $("btnCancelAddGame").addEventListener("click", closeAddGameModal);
+
+            document.querySelectorAll(".modal-tab-btn").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    document.querySelectorAll(".modal-tab-btn").forEach(function (b) {
+                        b.classList.toggle("active", b === btn);
+                    });
+                    const isInstalled = btn.dataset.mtab === "installed";
+                    $("mtabInstalled").classList.toggle("hidden", !isInstalled);
+                    $("mtabManual").classList.toggle("hidden", isInstalled);
+                    $("addGameFooter").classList.toggle("hidden", !isInstalled);
+                });
+            });
+
+            function renderCategoryChips() {
+                const cats = ["Semua", "Battle Royale", "FPS", "MOBA", "RPG"];
+                const wrap = $("chipCategories");
+                wrap.innerHTML = "";
+                cats.forEach(function (cat) {
+                    const b = document.createElement("button");
+                    b.type = "button";
+                    b.className = "chip" + (state.appCategory === cat ? " active" : "");
+                    b.textContent = cat;
+                    b.addEventListener("click", function () {
+                        state.appCategory = cat;
+                        renderCategoryChips();
+                        renderAppPicker();
+                    });
+                    wrap.appendChild(b);
+                });
+            }
+
+            function renderAppPicker() {
+                const list = $("appPickerList");
+                const q = ($("inputSearchApps").value || "").trim().toLowerCase();
+                list.innerHTML = "";
+
+                const filtered = INSTALLED_APPS_CATALOG.filter(function (app) {
+                    const matchCat = state.appCategory === "Semua" || app.cat === state.appCategory;
+                    const matchQ = !q || app.name.toLowerCase().includes(q) || app.pkg.toLowerCase().includes(q);
+                    return matchCat && matchQ;
+                });
+
+                filtered.forEach(function (app) {
+                    const exists = store.games.some(function (g) { return g.id === app.id; });
+                    const row = document.createElement("div");
+                    row.className = "app-picker-item";
+                    row.innerHTML =
+                        '<div class="app-picker-left">' +
+                            '<input type="checkbox" ' + (state.selectedAppIds.has(app.id) ? "checked" : "") + ' ' + (exists ? "disabled" : "") + ' data-check="' + app.id + '" style="width:16px;height:16px;accent-color:var(--emerald);">' +
+                            '<div class="app-picker-icon" style="background:' + app.color + ';">' + app.emoji + '</div>' +
+                            '<div style="min-width:0;">' +
+                                '<div class="app-picker-name">' + app.name + '</div>' +
+                                '<div class="app-picker-pkg">' + app.pkg + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        (exists
+                            ? '<span style="font-size:11px;color:var(--emerald);font-weight:700;">Sudah Ada</span>'
+                            : '<button type="button" class="btn-secondary" data-one-add="' + app.id + '" style="padding:5px 10px;font-size:11px;">Tambah</button>');
+                    list.appendChild(row);
+                });
+
+                $("btnAddSelectedApps").textContent = "Tambah Terpilih (" + state.selectedAppIds.size + ")";
+            }
+
+            $("inputSearchApps").addEventListener("input", renderAppPicker);
+
+            $("btnScanApps").addEventListener("click", function () {
+                const icon = $("scanIcon");
+                icon.classList.add("spin");
+                setTimeout(function () {
+                    icon.classList.remove("spin");
+                    renderAppPicker();
+                    showToast("Pemindaian aplikasi HP selesai (" + INSTALLED_APPS_CATALOG.length + " ditemukan)");
+                }, 650);
+            });
+
+            $("appPickerList").addEventListener("change", function (e) {
+                const id = e.target.dataset.check;
+                if (!id) return;
+                if (e.target.checked) state.selectedAppIds.add(id);
+                else state.selectedAppIds.delete(id);
+                $("btnAddSelectedApps").textContent = "Tambah Terpilih (" + state.selectedAppIds.size + ")";
+            });
+
+            $("appPickerList").addEventListener("click", function (e) {
+                const btn = e.target.closest("button[data-one-add]");
+                if (!btn) return;
+                const id = btn.dataset.oneAdd;
+                const app = INSTALLED_APPS_CATALOG.find(function (a) { return a.id === id; });
+                if (app && !store.games.some(function (g) { return g.id === app.id; })) {
+                    store.games.push({
+                        id: app.id,
+                        name: app.name,
+                        pkg: app.pkg,
+                        emoji: app.emoji,
+                        color: app.color,
+                        nodes: createDefaultNodes()
+                    });
+                    saveStore();
+                    renderGames();
+                    renderAppPicker();
+                    showToast(app.name + " berhasil ditambahkan!");
+                }
+            });
+
+            $("btnAddSelectedApps").addEventListener("click", function () {
+                let added = 0;
+                state.selectedAppIds.forEach(function (id) {
+                    const app = INSTALLED_APPS_CATALOG.find(function (a) { return a.id === id; });
+                    if (app && !store.games.some(function (g) { return g.id === app.id; })) {
+                        store.games.push({
+                            id: app.id,
+                            name: app.name,
+                            pkg: app.pkg,
+                            emoji: app.emoji,
+                            color: app.color,
+                            nodes: createDefaultNodes()
+                        });
+                        added++;
+                    }
+                });
+                if (added > 0) {
+                    saveStore();
+                    renderGames();
+                    showToast(added + " game ditambahkan!");
+                }
+                closeAddGameModal();
+            });
+
+            $("btnSaveManualGame").addEventListener("click", function () {
+                const name = $("manualGameName").value.trim();
+                const pkg = $("manualPkgName").value.trim() || ("com.custom." + Date.now());
+                const emoji = $("manualEmoji").value.trim() || "🎮";
+                const color = $("manualColor").value;
+                if (!name) {
+                    showToast("Masukkan nama game terlebih dahulu", true);
+                    return;
+                }
+                store.games.push({
+                    id: "custom_" + Date.now(),
+                    name: name,
+                    pkg: pkg,
+                    emoji: emoji,
+                    color: color,
+                    nodes: createDefaultNodes()
+                });
+                saveStore();
+                renderGames();
+                $("manualGameName").value = "";
+                $("manualPkgName").value = "";
+                closeAddGameModal();
+                showToast(name + " ditambahkan secara manual!");
+            });
+
+            // ==================== KEYMAPPER CANVAS ====================
+            function getActiveGame() {
+                return store.games.find(function (g) { return g.id === state.activeGameId; });
+            }
+
+            function openMapper(gameId) {
+                const game = store.games.find(function (g) { return g.id === gameId; });
+                if (!game) return;
+                state.activeGameId = gameId;
+                state.selectedNodeId = game.nodes.length ? game.nodes[0].id : null;
+                state.testMode = false;
+                state.isBindingKey = false;
+                $("mapperGameTitle").textContent = game.name;
+                $("btnToggleTestMode").textContent = "Test Mode: OFF";
+                $("mapperOverlay").classList.remove("hidden");
+                renderMapperNodes();
+                updateInspector();
+            }
+
+            $("btnCloseMapper").addEventListener("click", function () {
+                $("mapperOverlay").classList.add("hidden");
+                state.isBindingKey = false;
+                state.testMode = false;
+                renderGames();
+            });
+
+            function renderMapperNodes() {
+                const stage = $("mapperStage");
+                stage.querySelectorAll(".key-node").forEach(function (el) { el.remove(); });
+                const game = getActiveGame();
+                if (!game) return;
+
+                game.nodes.forEach(function (node) {
+                    const el = document.createElement("div");
+                    el.className = "key-node" + (node.id === state.selectedNodeId ? " selected" : "");
+                    el.dataset.nodeId = node.id;
+                    el.dataset.key = node.key.toUpperCase();
+                    el.style.left = node.x + "%";
+                    el.style.top = node.y + "%";
+                    el.style.width = node.size + "px";
+                    el.style.height = node.size + "px";
+                    el.style.opacity = (node.opacity || 85) / 100;
+                    el.style.fontSize = Math.max(11, Math.round(node.size * 0.22)) + "px";
+                    el.innerHTML = '<span>' + node.key + '</span><span class="key-node-sub">' + (node.label || "") + '</span>';
+
+                    attachDragBehavior(el, node);
+                    stage.appendChild(el);
+                });
+            }
+
+            function attachDragBehavior(el, node) {
+                let dragging = false;
+                el.addEventListener("pointerdown", function (e) {
+                    if (state.testMode) return;
+                    e.stopPropagation();
+                    dragging = true;
+                    state.selectedNodeId = node.id;
+                    updateInspector();
+                    document.querySelectorAll(".key-node").forEach(function (n) {
+                        n.classList.toggle("selected", n.dataset.nodeId === node.id);
+                    });
+                    el.setPointerCapture(e.pointerId);
+                });
+
+                el.addEventListener("pointermove", function (e) {
+                    if (!dragging) return;
+                    const rect = $("mapperStage").getBoundingClientRect();
+                    const x = Math.min(96, Math.max(4, ((e.clientX - rect.left) / rect.width) * 100));
+                    const y = Math.min(94, Math.max(6, ((e.clientY - rect.top) / rect.height) * 100));
+                    node.x = Math.round(x * 10) / 10;
+                    node.y = Math.round(y * 10) / 10;
+                    el.style.left = node.x + "%";
+                    el.style.top = node.y + "%";
+                });
+
+                el.addEventListener("pointerup", function () {
+                    dragging = false;
+                });
+            }
+
+            function updateInspector() {
+                const game = getActiveGame();
+                const panel = $("inspectorPanel");
+                if (!game || !state.selectedNodeId || state.testMode) {
+                    panel.classList.add("hidden");
+                    return;
+                }
+                const node = game.nodes.find(function (n) { return n.id === state.selectedNodeId; });
+                if (!node) {
+                    panel.classList.add("hidden");
+                    return;
+                }
+                panel.classList.remove("hidden");
+                $("inspNodeLabel").textContent = node.label || node.key;
+                $("inspBindKeyText").textContent = state.isBindingKey ? "Tekan tombol..." : node.key;
+                $("inspSizeSlider").value = node.size;
+                $("inspSizeVal").textContent = node.size + "px";
+                $("inspOpacitySlider").value = node.opacity;
+                $("inspOpacityVal").textContent = node.opacity + "%";
+            }
+
+            $("btnAddNode").addEventListener("click", function () {
+                const game = getActiveGame();
+                if (!game) return;
+                const newNode = {
+                    id: "n_" + Date.now(),
+                    key: "E",
+                    label: "Action",
+                    x: 50,
+                    y: 45,
+                    size: 54,
+                    opacity: store.settings.overlayOpacity || 85
+                };
+                game.nodes.push(newNode);
+                state.selectedNodeId = newNode.id;
+                renderMapperNodes();
+                updateInspector();
+                showToast("Tombol baru ditambahkan");
+            });
+
+            $("btnBindKey").addEventListener("click", function () {
+                state.isBindingKey = true;
+                updateInspector();
+                showToast("Tekan sembarang tombol pada keyboard...");
+            });
+
+            $("btnDeleteNode").addEventListener("click", function () {
+                const game = getActiveGame();
+                if (!game || !state.selectedNodeId) return;
+                game.nodes = game.nodes.filter(function (n) { return n.id !== state.selectedNodeId; });
+                state.selectedNodeId = null;
+                renderMapperNodes();
+                updateInspector();
+                showToast("Tombol dihapus");
+            });
+
+            $("inspSizeSlider").addEventListener("input", function (e) {
+                const game = getActiveGame();
+                const node = game && game.nodes.find(function (n) { return n.id === state.selectedNodeId; });
+                if (!node) return;
+                node.size = Number(e.target.value);
+                $("inspSizeVal").textContent = node.size + "px";
+                renderMapperNodes();
+            });
+
+            $("inspOpacitySlider").addEventListener("input", function (e) {
+                const game = getActiveGame();
+                const node = game && game.nodes.find(function (n) { return n.id === state.selectedNodeId; });
+                if (!node) return;
+                node.opacity = Number(e.target.value);
+                $("inspOpacityVal").textContent = node.opacity + "%";
+                renderMapperNodes();
+            });
+
+            $("btnToggleTestMode").addEventListener("click", function () {
+                state.testMode = !state.testMode;
+                state.isBindingKey = false;
+                $("btnToggleTestMode").textContent = "Test Mode: " + (state.testMode ? "ON" : "OFF");
+                updateInspector();
+                showToast(state.testMode ? "Test Mode aktif — tekan tombol keyboard!" : "Test Mode dimatikan");
+            });
+
+            $("btnSaveMapper").addEventListener("click", function () {
+                saveStore();
+                showToast("Profil keymapping disimpan!");
+            });
+
+            $("btnExportJson").addEventListener("click", function () {
+                const game = getActiveGame();
+                if (!game) return;
+                const data = JSON.stringify(game, null, 2);
+                const blob = new Blob([data], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = game.name.toLowerCase().replace(/\s+/g, "_") + "_mapping.json";
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast("Profil diekspor ke JSON!");
+            });
+
+            $("btnImportJson").addEventListener("click", function () {
+                $("inputImportFile").click();
+            });
+
+            $("inputImportFile").addEventListener("change", function (e) {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    try {
+                        const imported = JSON.parse(String(ev.target.result));
+                        if (!imported || !Array.isArray(imported.nodes)) throw new Error("Format tidak valid");
+                        const game = getActiveGame();
+                        if (game) {
+                            game.nodes = imported.nodes;
+                            saveStore();
+                            renderMapperNodes();
+                            updateInspector();
+                            showToast("Profil JSON berhasil diimpor!");
+                        }
+                    } catch (err) {
+                        showToast("File JSON tidak valid", true);
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = "";
+            });
+
+            // Keyboard events for Bind Key & Test Mode
+            window.addEventListener("keydown", function (e) {
+                if ($("mapperOverlay").classList.contains("hidden")) return;
+                const keyName = e.code === "Space" ? "SPACE" : e.key.toUpperCase();
+
+                if (state.isBindingKey) {
+                    e.preventDefault();
+                    const game = getActiveGame();
+                    const node = game && game.nodes.find(function (n) { return n.id === state.selectedNodeId; });
+                    if (node) {
+                        node.key = keyName;
+                        state.isBindingKey = false;
+                        renderMapperNodes();
+                        updateInspector();
+                        showToast("Tombol di-bind ke " + keyName);
+                    }
+                    return;
+                }
+
+                if (state.testMode) {
+                    document.querySelectorAll(".key-node").forEach(function (el) {
+                        if (el.dataset.key === keyName || (el.dataset.key === "WASD" && ["W", "A", "S", "D"].includes(keyName))) {
+                            el.classList.add("active-press");
+                        }
+                    });
+                }
+            });
+
+            window.addEventListener("keyup", function () {
+                if (!state.testMode) return;
+                document.querySelectorAll(".key-node.active-press").forEach(function (el) {
+                    el.classList.remove("active-press");
+                });
+            });
+
+            // ==================== SHIZUKU PAIRING SIMULATOR ====================
+            $("btnPairShizuku").addEventListener("click", function () {
+                const code = $("inputPairCode").value.trim();
+                const port = $("inputPairPort").value.trim();
+                if (!/^\d{6}$/.test(code) || !/^\d{4,5}$/.test(port)) {
+                    appendLog("Error: Kode pairing harus 6 digit & port valid.", "err");
+                    showToast("Masukkan kode 6 digit & port yang valid", true);
+                    return;
+                }
+                appendLog("adb pair 127.0.0.1:" + port + " " + code, "dim");
+                setTimeout(function () {
+                    appendLog("Successfully paired to 127.0.0.1:" + port);
+                    appendLog("Starting Shizuku server binder...");
+                }, 400);
+                setTimeout(function () {
+                    state.shizukuActive = true;
+                    renderStatusUI();
+                    appendLog("Shizuku v13.5 binder CONNECTED (PID: " + (12000 + Math.floor(Math.random() * 8000)) + ")");
+                    showToast("Shizuku berhasil diaktifkan!");
+                }, 900);
+            });
+
+            $("btnTestBinder").addEventListener("click", function () {
+                if (state.shizukuActive) {
+                    appendLog("binder.ping() => OK (latency: 2ms)");
+                    showToast("Shizuku Binder merespon OK");
+                } else {
+                    appendLog("binder.ping() => OFFLINE. Lakukan pairing terlebih dahulu.", "warn");
+                    showToast("Shizuku belum terhubung", true);
+                }
+            });
+
+            $("btnDisconnectShizuku").addEventListener("click", function () {
+                state.shizukuActive = false;
+                renderStatusUI();
+                appendLog("Shizuku session terminated.", "warn");
+                showToast("Shizuku diputuskan");
+            });
+
+            $("btnClearLog").addEventListener("click", function () {
+                $("terminalLog").innerHTML = "";
+            });
+
+            // ==================== GLOBAL SETTINGS ====================
+            function renderSettingsUI() {
+                $("inputGlobalSens").value = store.settings.sensitivity;
+                $("lblGlobalSens").textContent = Number(store.settings.sensitivity).toFixed(1) + "x";
+                $("selectPollingRate").value = store.settings.pollingRate;
+                $("inputGlobalOpacity").value = store.settings.overlayOpacity;
+                $("lblGlobalOpacity").textContent = store.settings.overlayOpacity + "%";
+            }
+
+            $("inputGlobalSens").addEventListener("input", function (e) {
+                store.settings.sensitivity = Number(e.target.value);
+                $("lblGlobalSens").textContent = store.settings.sensitivity.toFixed(1) + "x";
+                saveStore();
+            });
+
+            $("selectPollingRate").addEventListener("change", function (e) {
+                store.settings.pollingRate = e.target.value;
+                saveStore();
+                showToast("Polling rate diubah ke " + e.target.value + " Hz");
+            });
+
+            $("inputGlobalOpacity").addEventListener("input", function (e) {
+                store.settings.overlayOpacity = Number(e.target.value);
+                $("lblGlobalOpacity").textContent = store.settings.overlayOpacity + "%";
+                saveStore();
+            });
+
+            $("btnResetAllData").addEventListener("click", function () {
+                store = JSON.parse(JSON.stringify(DEFAULT_STORE));
+                saveStore();
+                renderGames();
+                renderSettingsUI();
+                renderStatusUI();
+                showToast("Semua data telah direset ke pengaturan awal");
+            });
+
+            // ==================== INIT ====================
+            renderGames();
+            renderSettingsUI();
+            renderStatusUI();
+            appendLog("Mobilador Mapper Pro siap. Menunggu pairing Shizuku...", "dim");
+        })();
+    </script>
+</body>
+</html>
